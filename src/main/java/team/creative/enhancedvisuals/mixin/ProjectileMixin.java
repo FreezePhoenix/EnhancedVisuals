@@ -11,7 +11,7 @@ import team.creative.enhancedvisuals.EnhancedVisuals;
 
 @Mixin(Projectile.class)
 public class ProjectileMixin {
-	@Inject(at=@At("HEAD"), method="Lnet/minecraft/world/entity/projectile/Projectile;onHit(Lnet/minecraft/world/phys/HitResult;)V")
+	@Inject(at=@At("HEAD"), method= "onHit(Lnet/minecraft/world/phys/HitResult;)V")
 	private void onHit(HitResult hitResult, CallbackInfo ci) {
 		EnhancedVisuals.EVENTS.impact((Projectile) (Object) this);
 	}

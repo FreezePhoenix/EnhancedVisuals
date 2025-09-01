@@ -1,28 +1,12 @@
 package team.creative.enhancedvisuals.client.render;
 
-import java.util.Collection;
-
-import org.joml.Matrix4f;
-import org.joml.Matrix4fStack;
-
-import com.mojang.blaze3d.ProjectionType;
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
-
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.DeathScreen;
-import net.minecraft.client.renderer.CoreShaders;
 import net.minecraft.client.renderer.texture.TextureManager;
-import team.creative.creativecore.common.util.mc.ColorUtils;
 import team.creative.creativecore.common.util.mc.LanguageUtils;
 import team.creative.enhancedvisuals.EnhancedVisuals;
 import team.creative.enhancedvisuals.api.Visual;
@@ -31,129 +15,111 @@ import team.creative.enhancedvisuals.api.type.VisualType;
 import team.creative.enhancedvisuals.client.EVClient;
 import team.creative.enhancedvisuals.client.VisualManager;
 
+import java.util.Collection;
+
 public class EVRenderer {
-    
-    private static Minecraft mc = Minecraft.getInstance();
-    
-    private static String lastRenderedMessage;
-    
-    private static int framebufferWidth;
-    private static int framebufferHeight;
-    
-    public static boolean reloadResources = false;
-    
-    public static void init() {}
-    
-    public static void render(Object object) {
-        GuiGraphics graphics = (GuiGraphics) object;
-        if (EVClient.shouldRender()) {
-            if (reloadResources) {
-                for (VisualType type : VisualType.getTypes())
-                    type.loadResources(mc.getResourceManager());
-                reloadResources = false;
-            }
-            
-            if (!(mc.screen instanceof DeathScreen)) {
-                graphics.flush();
-                float partialTicks = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
-                
-                if (mc.getMainRenderTarget().width != framebufferWidth || mc.getMainRenderTarget().height != framebufferHeight) {
-                    for (VisualType type : VisualType.getTypes())
-                        type.resize(mc.getMainRenderTarget());
-                    framebufferWidth = mc.getMainRenderTarget().width;
-                    framebufferHeight = mc.getMainRenderTarget().height;
-                }
-                
-                int screenWidth = mc.getWindow().getWidth();
-                int screenHeight = mc.getWindow().getHeight();
-                
-                TextureManager manager = mc.getTextureManager();
-                
-                RenderSystem.clear(256);
-                Matrix4f matrix4f = new Matrix4f().setOrtho(0.0F, screenWidth, screenHeight, 0.0F, 1000.0F, 21000F);
-                RenderSystem.setProjectionMatrix(matrix4f, ProjectionType.ORTHOGRAPHIC);
-                Matrix4fStack stack = RenderSystem.getModelViewStack();
-                stack.pushMatrix();
-                stack.identity();
-                stack.translation(0.0F, 0.0F, -11000F);
-                
-                PoseStack poseStack = new PoseStack();
-                Matrix4f pose = poseStack.last().pose();
-                Lighting.setupFor3DItems();
-                
-                RenderSystem.depthMask(false);
-                
-                if (EnhancedVisuals.CONFIG.fixBlurShader) {
-                    RenderSystem.disableDepthTest();
-                    RenderSystem.enableBlend();
-                    RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR, GlStateManager.SourceFactor.ONE,
-                        GlStateManager.DestFactor.ZERO);
-                    RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1F);
-                    RenderSystem.setShader(CoreShaders.POSITION_COLOR);
-                    
-                    BufferBuilder bufferbuilder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-                    int color = ColorUtils.BLACK;
-                    int z = -90;
-                    
-                    bufferbuilder.addVertex(pose, screenWidth, screenHeight, z).setColor(color);
-                    bufferbuilder.addVertex(pose, screenWidth, 0, z).setColor(color);
-                    bufferbuilder.addVertex(pose, 0, 0, z).setColor(color);
-                    bufferbuilder.addVertex(pose, 0, screenHeight, z).setColor(color);
-                    BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
-                }
-                
-                RenderSystem.disableBlend();
-                RenderSystem.resetTextureMatrix();
-                RenderSystem.disableDepthTest();
-                renderVisuals(poseStack, VisualManager.visuals(VisualCategory.shader), manager, screenWidth, screenHeight, partialTicks);
-                
-                mc.getMainRenderTarget().bindWrite(true);
-                
-                RenderSystem.clear(256);
-                RenderSystem.enableBlend();
-                RenderSystem.disableDepthTest();
-                RenderSystem.depthMask(false);
-                RenderSystem.enableBlend();
-                RenderSystem.defaultBlendFunc();
-                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-                
-                renderVisuals(poseStack, VisualManager.visuals(VisualCategory.overlay), manager, screenWidth, screenHeight, partialTicks);
-                renderVisuals(poseStack, VisualManager.visuals(VisualCategory.particle), manager, screenWidth, screenHeight, partialTicks);
-                
-                lastRenderedMessage = null;
-                
-                Window window = mc.getWindow();
-                RenderSystem.clear(256);
-                RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0.0F, (float) (window.getWidth() / window.getGuiScale()), (float) (window.getHeight() / window
-                        .getGuiScale()), 0.0F, 1000.0F, 21000F), ProjectionType.ORTHOGRAPHIC);
-                stack.popMatrix();
-                Lighting.setupFor3DItems();
-                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-                
-                RenderSystem.depthMask(true);
-            } else {
-                if (EnhancedVisuals.MESSAGES.enabled) {
-                    if (lastRenderedMessage == null)
-                        lastRenderedMessage = LanguageUtils.translate(EnhancedVisuals.MESSAGES.pickRandomDeathMessage());
-                    
-                    if (lastRenderedMessage != null)
-                        graphics.drawString(mc.font, "\"" + lastRenderedMessage + "\"", mc.screen.width / 2 - mc.font.width(lastRenderedMessage) / 2, 114, 16777215);
-                }
-            }
-        }
-    }
-    
-    private static void renderVisuals(PoseStack stack, Collection<Visual> visuals, TextureManager manager, int screenWidth, int screenHeight, float partialTicks) {
-        if (visuals == null || visuals.isEmpty())
-            return;
-        try {
-            
-            for (Visual visual : visuals)
-                if (visual.isVisible())
-                    visual.render(stack, manager, screenWidth, screenHeight, partialTicks);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-    
+
+	public static boolean reloadResources = false;
+	private static final Minecraft mc = Minecraft.getInstance();
+	private static String lastRenderedMessage;
+	private static int framebufferWidth;
+	private static int framebufferHeight;
+
+	public static void init() {
+	}
+
+	public static void renderShaders(DeltaTracker tracker) {
+		float partialTicks = tracker.getGameTimeDeltaPartialTick(false);
+
+		RenderSystem.resetTextureMatrix();
+
+		int screenWidth = mc.getWindow().getWidth();
+		int screenHeight = mc.getWindow().getHeight();
+		var renderTarget = mc.getMainRenderTarget();
+
+		RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(renderTarget.getDepthTexture(), 1.0);
+		renderVisuals(
+				null,
+				new PoseStack(),
+				VisualManager.visuals(VisualCategory.shader),
+				mc.getTextureManager(),
+				screenWidth,
+				screenHeight,
+				partialTicks
+		);
+	}
+
+	public static void render(Object object) {
+		GuiGraphics graphics = (GuiGraphics) object;
+		if (EVClient.shouldRender()) {
+			TextureManager manager = mc.getTextureManager();
+			if (reloadResources) {
+				for (VisualType type : VisualType.getTypes())
+					type.loadResources(mc.getResourceManager());
+				reloadResources = false;
+			}
+
+			if (!(mc.screen instanceof DeathScreen)) {
+				float partialTicks = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+
+				if (mc.getMainRenderTarget().width != framebufferWidth || mc.getMainRenderTarget().height != framebufferHeight) {
+					for (VisualType type : VisualType.getTypes())
+						type.resize(mc.getMainRenderTarget());
+					framebufferWidth = mc.getMainRenderTarget().width;
+					framebufferHeight = mc.getMainRenderTarget().height;
+				}
+
+				int screenWidth = mc.getWindow().getGuiScaledWidth();
+				int screenHeight = mc.getWindow().getGuiScaledHeight();
+				renderVisuals(
+						graphics,
+						graphics.pose(),
+						VisualManager.visuals(VisualCategory.overlay),
+						manager,
+						screenWidth,
+						screenHeight,
+						partialTicks
+				);
+				renderVisuals(
+						graphics,
+						graphics.pose(),
+						VisualManager.visuals(VisualCategory.particle),
+						manager,
+						screenWidth,
+						screenHeight,
+						partialTicks
+				);
+
+			} else {
+				if (EnhancedVisuals.MESSAGES.enabled) {
+					if (lastRenderedMessage == null)
+						lastRenderedMessage = LanguageUtils.translate(EnhancedVisuals.MESSAGES.pickRandomDeathMessage());
+
+					if (lastRenderedMessage != null)
+						graphics.drawString(
+								mc.font,
+								"\"" + lastRenderedMessage + "\"",
+								mc.screen.width / 2 - mc.font.width(lastRenderedMessage) / 2,
+								114,
+								16777215
+						);
+				}
+			}
+		}
+
+	}
+
+	private static void renderVisuals(GuiGraphics graphics, PoseStack stack, Collection<Visual> visuals, TextureManager manager, int screenWidth, int screenHeight, float partialTicks) {
+		if (visuals == null || visuals.isEmpty())
+			return;
+		try {
+
+			for (Visual visual : visuals)
+				if (visual.isVisible())
+					visual.render(graphics, stack, manager, screenWidth, screenHeight, partialTicks);
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+	}
+
 }

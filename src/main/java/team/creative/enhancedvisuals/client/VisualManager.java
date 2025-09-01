@@ -31,10 +31,10 @@ import team.creative.enhancedvisuals.common.visual.VisualRegistry;
 
 public class VisualManager {
     
-    private static Minecraft mc = Minecraft.getInstance();
+    private static final Minecraft mc = Minecraft.getInstance();
     public static final Random RANDOM = new Random();
-    private static HashMapList<VisualCategory, Visual> visuals = new HashMapList<>();
-    private static List<TickedSound> playing = new ArrayList<>();
+    private static final HashMapList<VisualCategory, Visual> visuals = new HashMapList<>();
+    private static final List<TickedSound> playing = new ArrayList<>();
     
     public static void onTick(@Nullable Player player) {
         boolean areEyesInWater = player != null && EVEvents.areEyesInWater(player);
@@ -66,7 +66,7 @@ public class VisualManager {
             VisualManager.clearEverything();
         
         if (!playing.isEmpty())
-            playing.removeIf(x -> x.isStopped());
+            playing.removeIf(TickedSound::isStopped);
     }
     
     public static Collection<Visual> visuals(VisualCategory category) {
@@ -107,7 +107,7 @@ public class VisualManager {
         else
             sound = new TickedSound(location, SoundSource.MASTER, 1, volume);
         playing.add(sound);
-        Minecraft.getInstance().getSoundManager().play(sound);
+        mc.getSoundManager().play(sound);
     }
     
     public static Visual addVisualFadeOut(VisualType vt, VisualHandler handler, IntMinMax time) {
@@ -139,17 +139,17 @@ public class VisualManager {
     public static void addParticlesFadeOut(VisualType vt, VisualHandler handler, int count, Curve curve, boolean rotate, @Nullable Color color) {
         if (vt.disabled)
             return;
+        int screenWidth = mc.getWindow().getGuiScaledWidth();
+        int screenHeight = mc.getWindow().getGuiScaledHeight();
         for (int i = 0; i < count; i++) {
-            int screenWidth = mc.getWindow().getWidth();
-            int screenHeight = mc.getWindow().getHeight();
             
             int width = vt.getWidth(screenWidth, screenHeight);
             int height = vt.getHeight(screenWidth, screenHeight);
             
             if (vt.scaleVariants()) {
                 double scale = vt.randomScale(RANDOM);
-                width *= scale;
-                height *= scale;
+                width = (int) (width * scale);
+                height = (int) (height * scale);
             }
             
             Particle particle = new Particle(vt, handler, curve, generateOffset(RANDOM, screenWidth, width), generateOffset(RANDOM, screenHeight, height), width, height, vt
@@ -161,16 +161,16 @@ public class VisualManager {
     }
     
     public static Particle addParticle(VisualType vt, VisualHandler handler, boolean rotate, @Nullable Color color) {
-        int screenWidth = mc.getWindow().getWidth();
-        int screenHeight = mc.getWindow().getHeight();
+        int screenWidth = mc.getWindow().getGuiScaledWidth();
+        int screenHeight = mc.getWindow().getGuiScaledHeight();
         
         int width = vt.getWidth(screenWidth, screenHeight);
         int height = vt.getHeight(screenWidth, screenHeight);
         
         if (vt.scaleVariants()) {
             double scale = vt.randomScale(RANDOM);
-            width *= scale;
-            height *= scale;
+            width = (int) (width * scale);
+            height = (int) (height * scale);
         }
         
         Particle particle = new Particle(vt, handler, generateOffset(RANDOM, screenWidth, width), generateOffset(RANDOM, screenHeight, height), width, height, vt

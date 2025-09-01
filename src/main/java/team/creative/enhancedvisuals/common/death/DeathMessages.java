@@ -20,10 +20,10 @@ public class DeathMessages implements ICreativeConfig {
     private Random rand = new Random();
     
     public String pickRandomDeathMessage() {
-        if (deathMessages.size() == 0)
+        if (deathMessages.isEmpty())
             return null;
         if (deathMessages.size() == 1)
-            return deathMessages.get(0);
+            return deathMessages.getFirst();
         return deathMessages.get(rand.nextInt(deathMessages.size() - 1));
     }
     

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -76,8 +77,8 @@ public class Visual {
     
     @Environment(EnvType.CLIENT)
     @OnlyIn(Dist.CLIENT)
-    public void render(PoseStack stack, TextureManager manager, int screenWidth, int screenHeight, float partialTicks) {
-        type.render(stack, handler, this, manager, screenWidth, screenHeight, partialTicks);
+    public void render(GuiGraphics graphics, PoseStack stack, TextureManager manager, int screenWidth, int screenHeight, float partialTicks) {
+        type.render(graphics, stack, handler, this, manager, screenWidth, screenHeight, partialTicks);
     }
     
     public boolean isVisible() {

@@ -52,7 +52,7 @@ public class SlenderHandler extends VisualHandler {
         }
         
         float intensity = (float) defaultIntensity;
-        
+
         if (player != null) {
             float modifier = 0.0F;
             double d0 = player.getX();
@@ -68,7 +68,7 @@ public class SlenderHandler extends VisualHandler {
                 Entity closest = null;
                 double distance = Double.POSITIVE_INFINITY;
                 double tempDistance = 0;
-                for (Entity mob : player.level().getEntities((Entity) null, INFINITE, x -> x instanceof EnderMan || (mutantEnderman != null && mutantEnderman.isInstance(x)))) {
+                for (Entity mob : player.level().getEntities((Entity) null, box, x -> x instanceof EnderMan || (mutantEnderman != null && mutantEnderman.isInstance(x)))) {
                     if (closest == null || distance > (tempDistance = mob.distanceToSqr(player))) {
                         closest = mob;
                         distance = tempDistance;

@@ -10,31 +10,27 @@ import java.util.Optional;
 
 import javax.imageio.ImageIO;
 
-import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderType;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.renderer.CoreShaders;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import team.creative.creativecore.client.render.GuiRenderHelper;
 import team.creative.creativecore.common.config.api.CreativeConfig;
+import team.creative.creativecore.common.util.mc.ColorUtils;
 import team.creative.enhancedvisuals.EnhancedVisuals;
 import team.creative.enhancedvisuals.api.Visual;
 import team.creative.enhancedvisuals.api.VisualCategory;
 import team.creative.enhancedvisuals.api.VisualHandler;
 import team.creative.enhancedvisuals.client.render.TextureCache;
+import team.creative.enhancedvisuals.mixin.GuiGraphicsInvoker;
 
 public abstract class VisualTypeTexture extends VisualType {
     
@@ -120,27 +116,18 @@ public abstract class VisualTypeTexture extends VisualType {
     @Override
     @Environment(EnvType.CLIENT)
     @OnlyIn(Dist.CLIENT)
-    public void render(PoseStack pose, VisualHandler handler, Visual visual, TextureManager manager, int screenWidth, int screenHeight, float partialTicks) {
-        RenderSystem.setShaderTexture(0, getResource(visual));
-        
-        RenderSystem.setShader(CoreShaders.POSITION_TEX_COLOR);
-        Matrix4f last = pose.last().pose();
-        
+    public void render(GuiGraphics graphics, PoseStack pose, VisualHandler handler, Visual visual, TextureManager manager, int screenWidth, int screenHeight, float partialTicks) {
         int red = visual.color != null ? visual.color.getRed() : 255;
         int green = visual.color != null ? visual.color.getGreen() : 255;
         int blue = visual.color != null ? visual.color.getBlue() : 255;
-        float z = -90;
-        
+
         int width = visual.getWidth(screenWidth);
         int height = visual.getHeight(screenHeight);
-        
+
         float opacity = visual.getOpacity();
-        BufferBuilder renderer = Tesselator.getInstance().begin(Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        renderer.addVertex(last, 0.0f, height, z).setUv(0.0F, 1.0F).setColor(red, green, blue, (int) (opacity * 255F));
-        renderer.addVertex(last, width, height, z).setUv(1.0F, 1.0F).setColor(red, green, blue, (int) (opacity * 255F));
-        renderer.addVertex(last, width, 0.0f, z).setUv(1.0F, 0.0F).setColor(red, green, blue, (int) (opacity * 255F));
-        renderer.addVertex(last, 0.0f, 0.0f, z).setUv(0.0F, 0.0F).setColor(red, green, blue, (int) (opacity * 255F));
-        BufferUploader.drawWithShader(renderer.buildOrThrow());
+
+        int color = ColorUtils.rgba(red, green, blue, (int) (opacity * 255));
+        ((GuiGraphicsInvoker) graphics).invokeInnerBlit(RenderType::guiTextured, getResource(visual), 0, width, 0, height, 0, 1, 0, 1, color);
     }
     
     @Override

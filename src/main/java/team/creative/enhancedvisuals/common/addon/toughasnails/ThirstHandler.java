@@ -1,8 +1,7 @@
 package team.creative.enhancedvisuals.common.addon.toughasnails;
 
+import net.minecraft.client.renderer.PostChainConfig;
 import org.jetbrains.annotations.Nullable;
-
-import com.mojang.blaze3d.shaders.Uniform;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -19,7 +18,10 @@ import team.creative.enhancedvisuals.api.type.VisualType;
 import team.creative.enhancedvisuals.api.type.VisualTypeShader;
 import team.creative.enhancedvisuals.client.VisualManager;
 import team.creative.enhancedvisuals.mixin.PostChainAccessor;
+import team.creative.enhancedvisuals.mixin.PostPassAccessor;
 import toughasnails.api.thirst.ThirstHelper;
+
+import java.util.List;
 
 public class ThirstHandler extends VisualHandler {
     
@@ -43,10 +45,12 @@ public class ThirstHandler extends VisualHandler {
         @OnlyIn(Dist.CLIENT)
         public void changeProperties(float intensity) {
             for (PostPass pass : ((PostChainAccessor) postChain).getPasses()) {
-                Uniform shaderuniform = pass.getShader().getUniform("Radius");
-                
-                if (shaderuniform != null)
-                    shaderuniform.set(intensity);
+                List<PostChainConfig.Uniform> uniforms = ((PostPassAccessor) pass).getUniforms();
+                for(PostChainConfig.Uniform uniform : uniforms) {
+                    if(uniform.name().equals("Radius") && uniform.values().isPresent()) {
+                        uniform.values().get().set(0, intensity);
+                    }
+                }
             }
         }
     };
