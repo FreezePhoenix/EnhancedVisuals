@@ -1,5 +1,6 @@
 package team.creative.enhancedvisuals.common.addon.toughasnails;
 
+import com.mojang.blaze3d.systems.RenderPass;
 import net.minecraft.client.renderer.PostChainConfig;
 import org.jetbrains.annotations.Nullable;
 
@@ -15,6 +16,7 @@ import team.creative.creativecore.common.config.premade.IntMinMax;
 import team.creative.enhancedvisuals.api.Visual;
 import team.creative.enhancedvisuals.api.VisualHandler;
 import team.creative.enhancedvisuals.api.type.VisualType;
+import team.creative.enhancedvisuals.api.type.VisualTypeFocus;
 import team.creative.enhancedvisuals.api.type.VisualTypeShader;
 import team.creative.enhancedvisuals.client.VisualManager;
 import team.creative.enhancedvisuals.mixin.PostChainAccessor;
@@ -38,22 +40,7 @@ public class ThirstHandler extends VisualHandler {
     public IntMinMax thirstLevel = new IntMinMax(2, 8);
     
     @CreativeConfig
-    public VisualType focus = new VisualTypeShader("focus", ResourceLocation.withDefaultNamespace("shaders/post/blobs2.json")) {
-        
-        @Override
-        @Environment(EnvType.CLIENT)
-        @OnlyIn(Dist.CLIENT)
-        public void changeProperties(float intensity) {
-            for (PostPass pass : ((PostChainAccessor) postChain).getPasses()) {
-                List<PostChainConfig.Uniform> uniforms = ((PostPassAccessor) pass).getUniforms();
-                for(PostChainConfig.Uniform uniform : uniforms) {
-                    if(uniform.name().equals("Radius") && uniform.values().isPresent()) {
-                        uniform.values().get().set(0, intensity);
-                    }
-                }
-            }
-        }
-    };
+    public VisualType focus = new VisualTypeFocus("focus");
     
     public Visual focusVisual;
     

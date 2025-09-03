@@ -6,7 +6,7 @@
     "passes": [
         {
             "vertex_shader": "minecraft:post/sobel",
-            "fragment_shader": "minecraft:post/color_convolve",
+            "fragment_shader": "enhancedvisuals:post/color_convolve",
             "inputs": [
                 {
                     "sampler_name": "In",
@@ -15,33 +15,9 @@
             ],
             "uniforms": [
                 {
-                    "name": "RedMatrix",
-                    "type": "vec3",
-                    "value": [
-                        1.0,
-                        1.0,
-                        1.0
-                    ]
-                },
-                {
-                    "name": "GreenMatrix",
-                    "type": "vec3",
-                    "value": [
-                        1.0,
-                        1.0,
-                        1.0
-                    ]
-                },
-                {
-                    "name": "BlueMatrix",
-                    "type": "vec3",
-                    "value": [
-                        1.0,
-                        1.0,
-                        1.0
-                    ]
+                    "name": "Saturation",
+                    "type": "float"
                 }
-
             ],
             "output": "swap"
         },
@@ -58,7 +34,7 @@
                 {
                     "name": "ColorModulate",
                     "type": "vec4",
-                    "value": [
+                    "values": [
                         1.0,
                         1.0,
                         1.0,

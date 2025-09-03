@@ -1,6 +1,7 @@
 package team.creative.enhancedvisuals.api.type;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.fabricmc.api.EnvType;
@@ -55,12 +56,14 @@ public abstract class VisualTypeShader extends VisualType {
         if (postChain == null)
             postChain = mc.getShaderManager().getPostChain(location, LevelTargetBundle.MAIN_TARGETS);
         if (postChain != null) {
-            changeProperties(visual.getOpacity());
-            ((PostChain) postChain).process(mc.getMainRenderTarget(), ((GameRendererExtender) mc.gameRenderer).getResourcePool(), null);
+            float intensity = visual.getOpacity();
+            ((PostChain) postChain).process(mc.getMainRenderTarget(), ((GameRendererExtender) mc.gameRenderer).getResourcePool(), (RenderPass pass) -> {
+                changeProperties(pass, intensity);
+            });
         }
     }
     
     @Environment(EnvType.CLIENT)
     @OnlyIn(Dist.CLIENT)
-    public abstract void changeProperties(float intensity);
+    public abstract void changeProperties(RenderPass pass, float intensity);
 }
